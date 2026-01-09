@@ -2,413 +2,276 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Prometric CAT – Nurse Technician (Audit PDF)</title>
+<title>Prometric Nurse Technician CBT</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-body{font-family:Arial;background:#f4f6f8}
-.box{max-width:900px;margin:20px auto;background:#fff;padding:20px;border-radius:8px}
-h1,h2{margin:0 0 10px}
-.meta{font-size:14px;color:#555}
-.q{font-size:18px;margin:15px 0}
-.opts button{
- display:block;width:100%;margin:6px 0;padding:10px;
- border:1px solid #ccc;border-radius:5px;
- background:#fafafa;cursor:pointer
-}
-.opts button:hover{background:#e8f0ff}
-.alert{color:#b00;font-weight:bold}
-button.action{margin-top:10px;padding:10px 14px}
+body{font-family:Arial;background:#f4f6f8;margin:0}
+#app{max-width:900px;margin:30px auto;background:#fff;padding:25px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.1)}
+h2{margin-top:0}
+button{padding:10px 18px;margin-top:12px;font-size:15px;cursor:pointer}
+.option{margin:8px 0}
+.footer{margin-top:20px;font-size:12px;color:#666}
+.hidden{display:none}
 </style>
-
-<!-- jsPDF -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
 
-<div class="box" id="examBox">
-<h1>Prometric CAT – Nurse Technician</h1>
-<div class="meta" id="meta"></div>
-<div id="cat"></div>
-<div class="q" id="q"></div>
-<div class="opts" id="opts"></div>
+<div id="app">
+<h2>Prometric CBT – Nurse Technician</h2>
+<div id="status"></div>
+<div id="question"></div>
+<div id="options"></div>
+<button onclick="submitAnswer()">Submit</button>
+<div class="footer" id="progress"></div>
 </div>
 
 <script>
-/* ================= CONFIG ================= */
-const MIN_ITEMS = 40;
-const MAX_ITEMS = 90;
-
-/* ================= QUESTION BANK (EXTENDED – PROMETRIC STYLE) ================= */
+/* ================= QUESTION BANK (50 ITEMS) ================= */
 const bank = [
-
-/* ================= PATIENT SAFETY (18 items – FAIL FAST) ================= */
-{q:"A patient suddenly feels short of breath. What is your FIRST action?",
-o:["Document findings","Notify nurse immediately","Offer water","Adjust bed only"],
+/* -------- Patient Safety (17) -------- */
+{q:"Patient reports chest pain. What should you do FIRST?",
+o:["Document only","Notify nurse immediately","Give water","Ignore"],
 a:1,domain:"Patient Safety",difficulty:3,failFast:true,hardStop:false},
 
-{q:"You notice a wet floor near a patient bed. What should you do?",
-o:["Ignore it","Clean or report immediately","Wait for housekeeping","Warn patient only"],
+{q:"Before transferring a patient, wheelchair must be:",
+o:["Unlocked","Locked","Tilted","Raised"],
 a:1,domain:"Patient Safety",difficulty:2,failFast:true,hardStop:false},
 
-{q:"A patient attempts to get out of bed without assistance. You should:",
-o:["Observe silently","Assist patient and notify nurse","Apply restraints","Close the door"],
-a:1,domain:"Patient Safety",difficulty:3,failFast:true,hardStop:false},
-
-{q:"Oxygen is in use in the room. Which action is unsafe?",
-o:["Using cotton blankets","Open flame present","Call bell nearby","Bed in low position"],
-a:1,domain:"Patient Safety",difficulty:3,failFast:true,hardStop:false},
-
-{q:"Patient reports severe pain unrelieved by position change. You should:",
-o:["Ignore complaint","Document later","Notify nurse immediately","Give reassurance only"],
+{q:"Agitated confused patient becomes restless. What is your action?",
+o:["Leave patient","Apply restraint","Notify nurse","Ignore"],
 a:2,domain:"Patient Safety",difficulty:4,failFast:true,hardStop:false},
 
-{q:"A confused patient is pulling at IV tubing. What is your action?",
-o:["Leave patient","Notify nurse","Apply restraint","Remove IV"],
-a:1,domain:"Patient Safety",difficulty:4,failFast:true,hardStop:false},
-
-{q:"Before ambulating a weak patient, you must:",
-o:["Ask family help","Use gait belt","Let patient walk alone","Raise bed height"],
-a:1,domain:"Patient Safety",difficulty:2,failFast:true,hardStop:false},
-
-{q:"Which patient requires priority attention?",
-o:["Patient sleeping","Patient with chest pain","Patient watching TV","Patient requesting water"],
+{q:"Patient found on floor. First action?",
+o:["Help patient stand","Call nurse","Document","Leave patient"],
 a:1,domain:"Patient Safety",difficulty:3,failFast:true,hardStop:false},
 
-{q:"Bed rails should be raised when:",
-o:["Patient requests","Patient is confused","Room is empty","Family is present"],
+{q:"Bed rails are used primarily to:",
+o:["Restrain patient","Prevent falls","Comfort","Decorate"],
+a:1,domain:"Patient Safety",difficulty:1,failFast:false,hardStop:false},
+
+{q:"Oxygen cylinder nearly empty. What do you do?",
+o:["Ignore","Replace & inform nurse","Continue","Turn off"],
 a:1,domain:"Patient Safety",difficulty:3,failFast:true,hardStop:false},
 
-{q:"Patient complains of dizziness when standing. What is BEST action?",
-o:["Encourage walking","Assist to sit and notify nurse","Ignore complaint","Document later"],
+{q:"Patient choking but conscious. You should:",
+o:["Leave","Call nurse","Perform Heimlich","Document"],
+a:2,domain:"Patient Safety",difficulty:4,failFast:true,hardStop:false},
+
+{q:"Wet floor in patient area. Action?",
+o:["Walk away","Clean or report immediately","Wait","Ignore"],
+a:1,domain:"Patient Safety",difficulty:1,failFast:true,hardStop:false},
+
+{q:"Side rails left down for confused patient. This is:",
+o:["Safe","Unsafe","Optional","Comfortable"],
+a:1,domain:"Patient Safety",difficulty:2,failFast:true,hardStop:false},
+
+{q:"Patient complains of dizziness after ambulation. You:",
+o:["Leave","Seat patient & notify nurse","Ignore","Document later"],
 a:1,domain:"Patient Safety",difficulty:3,failFast:true,hardStop:false},
 
-{q:"You hear a loud crash from patient room. What do you do FIRST?",
-o:["Call housekeeping","Assess patient immediately","Document incident","Wait for nurse"],
-a:1,domain:"Patient Safety",difficulty:4,failFast:true,hardStop:false},
+{q:"Call bell should be:",
+o:["Out of reach","Reachable","Hidden","Removed"],
+a:1,domain:"Patient Safety",difficulty:1,failFast:false,hardStop:false},
 
-{q:"A patient with seizure risk should have:",
-o:["Pillow removed","Bed in low position","Lights off","Door closed"],
+{q:"Patient pulling IV line. You:",
+o:["Ignore","Notify nurse","Restrain","Disconnect"],
 a:1,domain:"Patient Safety",difficulty:3,failFast:true,hardStop:false},
 
-{q:"Which action prevents falls?",
-o:["Wet floors","Proper footwear","High bed position","Dim lighting"],
+{q:"Patient tries to stand unassisted. You:",
+o:["Ignore","Assist & call nurse","Leave","Scold"],
 a:1,domain:"Patient Safety",difficulty:2,failFast:true,hardStop:false},
 
-{q:"Patient safety checks should include:",
-o:["Decoration","Call bell within reach","TV volume","Window blinds"],
+{q:"Oxygen tubing tangled. Risk is:",
+o:["Fire","Fall","Infection","Pain"],
 a:1,domain:"Patient Safety",difficulty:2,failFast:true,hardStop:false},
 
-{q:"If a patient faints, what is the FIRST action?",
-o:["Give food","Lower patient safely","Call family","Document incident"],
-a:1,domain:"Patient Safety",difficulty:4,failFast:true,hardStop:false},
+{q:"Patient on fall precaution must:",
+o:["Wear alarm","Be ignored","Walk freely","No rule"],
+a:0,domain:"Patient Safety",difficulty:2,failFast:true,hardStop:false},
 
-{q:"A patient becomes suddenly unresponsive. You should:",
-o:["Leave room","Notify nurse immediately","Wait and observe","Document later"],
-a:1,domain:"Patient Safety",difficulty:5,failFast:true,hardStop:false},
+{q:"Sharp pain during procedure. You:",
+o:["Continue","Stop & report","Ignore","Document only"],
+a:1,domain:"Patient Safety",difficulty:3,failFast:true,hardStop:false},
 
-{q:"Which item increases fall risk?",
-o:["Non-slip socks","Cluttered floor","Bed alarm","Low lighting"],
-a:1,domain:"Patient Safety",difficulty:2,failFast:true,hardStop:false},
+{q:"Equipment malfunction noticed. You:",
+o:["Ignore","Report immediately","Fix alone","Use anyway"],
+a:1,domain:"Patient Safety",difficulty:3,failFast:true,hardStop:false},
 
-{q:"Patient safety rounds are primarily to:",
-o:["Reduce paperwork","Identify risks","Entertain patients","Check supplies"],
-a:1,domain:"Patient Safety",difficulty:2,failFast:true,hardStop:false},
-
-/* ================= BASIC NURSING CARE (12 items) ================= */
-{q:"When feeding a patient, proper position is:",
-o:["Flat","Upright","Prone","Side-lying"],
+/* -------- Basic Nursing Care (12) -------- */
+{q:"Repositioning immobile patients helps prevent:",
+o:["Infection","Pressure injuries","Anxiety","Fatigue"],
 a:1,domain:"Basic Nursing Care",difficulty:2,failFast:false,hardStop:false},
 
-{q:"Repositioning bedridden patients should be done:",
-o:["Once daily","Every 2 hours","Weekly","Only if requested"],
-a:1,domain:"Basic Nursing Care",difficulty:2,failFast:false,hardStop:false},
-
-{q:"Oral care helps prevent:",
-o:["Falls","Infection","Fatigue","Anxiety"],
-a:1,domain:"Basic Nursing Care",difficulty:2,failFast:false,hardStop:false},
-
-{q:"Clean linens should be changed when:",
-o:["Weekly only","Soiled or wet","Monthly","Family requests"],
+{q:"Oral care frequency is usually:",
+o:["Weekly","Daily","Monthly","Optional"],
 a:1,domain:"Basic Nursing Care",difficulty:1,failFast:false,hardStop:false},
 
-{q:"Perineal care should be performed:",
-o:["Back to front","Front to back","Randomly","Dry only"],
-a:1,domain:"Basic Nursing Care",difficulty:2,failFast:false,hardStop:false},
-
-{q:"Which promotes patient comfort?",
-o:["Rough handling","Proper positioning","Skipping hygiene","Rushing care"],
+{q:"Bath water temperature should be:",
+o:["Very hot","Comfortable warm","Cold","Any"],
 a:1,domain:"Basic Nursing Care",difficulty:1,failFast:false,hardStop:false},
 
-{q:"Before making an occupied bed, you should:",
-o:["Raise bed","Explain procedure","Remove linens quickly","Lower bed rails"],
+{q:"Changing linens for bed-bound patient is:",
+o:["Not needed","Part of care","Optional","Illegal"],
+a:1,domain:"Basic Nursing Care",difficulty:1,failFast:false,hardStop:false},
+
+{q:"Nail care for diabetic patient requires:",
+o:["Sharp trimming","Extra caution","No care","Ignore"],
 a:1,domain:"Basic Nursing Care",difficulty:2,failFast:false,hardStop:false},
 
-{q:"Daily hygiene helps maintain:",
-o:["Privacy","Skin integrity","Appetite","Sleep"],
+{q:"Feeding patient sitting upright prevents:",
+o:["Falls","Aspiration","Pain","Fatigue"],
 a:1,domain:"Basic Nursing Care",difficulty:2,failFast:false,hardStop:false},
 
-{q:"Which action supports dignity?",
-o:["Ignoring preferences","Providing privacy","Rushing care","Talking loudly"],
+{q:"Skin inspection should be done:",
+o:["Weekly","Daily","Never","Monthly"],
+a:1,domain:"Basic Nursing Care",difficulty:1,failFast:false,hardStop:false},
+
+{q:"Proper body mechanics protect:",
+o:["Patient","Staff","Both","None"],
+a:2,domain:"Basic Nursing Care",difficulty:1,failFast:false,hardStop:false},
+
+{q:"Immobile patient reposition interval:",
+o:["Every 8 hrs","Every 2 hrs","Daily","Weekly"],
 a:1,domain:"Basic Nursing Care",difficulty:2,failFast:false,hardStop:false},
 
-{q:"When assisting toileting, you should:",
-o:["Leave patient","Ensure privacy","Rush process","Ignore safety"],
-a:1,domain:"Basic Nursing Care",difficulty:2,failFast:false,hardStop:false},
+{q:"Providing privacy during care means:",
+o:["Curtain closed","Door open","Public care","Ignore"],
+a:0,domain:"Basic Nursing Care",difficulty:1,failFast:false,hardStop:false},
 
-{q:"Positioning immobile patients helps prevent:",
-o:["Infection","Pressure injuries","Confusion","Fatigue"],
-a:1,domain:"Basic Nursing Care",difficulty:2,failFast:false,hardStop:false},
+{q:"Dentures should be:",
+o:["Thrown away","Cleaned properly","Ignored","Shared"],
+a:1,domain:"Basic Nursing Care",difficulty:1,failFast:false,hardStop:false},
 
-{q:"Providing mouth care is especially important for:",
-o:["Ambulatory patients","Unconscious patients","Visitors","Staff"],
-a:1,domain:"Basic Nursing Care",difficulty:3,failFast:false,hardStop:false},
+{q:"Range of motion exercises help:",
+o:["Joint mobility","Infection","Pain","Sleep"],
+a:0,domain:"Basic Nursing Care",difficulty:2,failFast:false,hardStop:false},
 
-/* ================= INFECTION CONTROL (7 items) ================= */
-{q:"Hand hygiene should be performed:",
-o:["Only after care","Before and after care","Weekly","Only if dirty"],
+/* -------- Infection Control (7) -------- */
+{q:"Proper hand hygiene timing is:",
+o:["End of shift","Before & after patient contact","Only if dirty","Weekly"],
 a:1,domain:"Infection Control",difficulty:2,failFast:false,hardStop:false},
 
 {q:"Gloves are required when:",
-o:["Measuring BP","Contact with body fluids","Talking to patient","Feeding"],
+o:["Touching blood","Talking","Walking","Documenting"],
+a:0,domain:"Infection Control",difficulty:1,failFast:false,hardStop:false},
+
+{q:"Used gloves should be:",
+o:["Reused","Disposed properly","Washed","Shared"],
+a:1,domain:"Infection Control",difficulty:1,failFast:false,hardStop:false},
+
+{q:"Mask is required for:",
+o:["Droplet precautions","Falls","Pain","Vitals"],
+a:0,domain:"Infection Control",difficulty:2,failFast:false,hardStop:false},
+
+{q:"Sharps disposal is:",
+o:["Trash","Sharps container","Pocket","Sink"],
 a:1,domain:"Infection Control",difficulty:2,failFast:false,hardStop:false},
 
-{q:"Used PPE should be:",
-o:["Reused","Disposed properly","Washed","Taken home"],
+{q:"Soiled linens should be:",
+o:["Shaken","Bagged properly","Ignored","Left"],
 a:1,domain:"Infection Control",difficulty:2,failFast:false,hardStop:false},
 
-{q:"Which action reduces infection spread?",
-o:["Sharing equipment","Proper handwashing","Skipping PPE","Open wounds"],
+{q:"Hand sanitizer is used when hands:",
+o:["Visible dirty","Not visibly soiled","After toilet","Always"],
 a:1,domain:"Infection Control",difficulty:2,failFast:false,hardStop:false},
 
-{q:"Isolation precautions are used to:",
-o:["Punish patient","Prevent transmission","Reduce costs","Limit staff"],
-a:1,domain:"Infection Control",difficulty:3,failFast:false,hardStop:false},
+/* -------- Communication & Ethics (5) -------- */
+{q:"Patient privacy means:",
+o:["Discuss publicly","Share on social media","Authorized staff only","Family anytime"],
+a:2,domain:"Communication & Ethics",difficulty:2,failFast:false,hardStop:false},
 
-{q:"Masks should be worn when:",
-o:["Risk of droplet exposure","Talking quietly","Measuring vitals","Walking halls"],
-a:0,domain:"Infection Control",difficulty:3,failFast:false,hardStop:false},
-
-{q:"Hand sanitizer is ineffective against:",
-o:["Some spores","Bacteria","Viruses","Fungi"],
-a:0,domain:"Infection Control",difficulty:4,failFast:false,hardStop:false},
-
-/* ================= COMMUNICATION & ETHICS (6 items) ================= */
-{q:"Patient information may be shared with:",
-o:["Anyone","Authorized healthcare team","Media","Other patients"],
+{q:"Patient complaint should be:",
+o:["Ignored","Reported","Argued","Posted online"],
 a:1,domain:"Communication & Ethics",difficulty:2,failFast:false,hardStop:false},
 
-{q:"If you make a mistake, you should:",
-o:["Hide it","Report to nurse","Ignore it","Blame others"],
-a:1,domain:"Communication & Ethics",difficulty:2,failFast:false,hardStop:false},
-
-{q:"Respecting privacy includes:",
-o:["Open discussions","Closing curtains","Posting online","Allowing anyone"],
-a:1,domain:"Communication & Ethics",difficulty:2,failFast:false,hardStop:false},
-
-{q:"Effective communication involves:",
-o:["Interrupting","Active listening","Ignoring concerns","Rushing"],
-a:1,domain:"Communication & Ethics",difficulty:2,failFast:false,hardStop:false},
-
-{q:"When unsure about a task, you should:",
-o:["Guess","Ask the nurse","Ignore it","Ask patient"],
-a:1,domain:"Communication & Ethics",difficulty:2,failFast:false,hardStop:false},
-
-{q:"Professional behavior means:",
-o:["Arguing","Respectful conduct","Sharing gossip","Being late"],
+{q:"Using respectful language is:",
+o:["Optional","Required","Unnecessary","Personal"],
 a:1,domain:"Communication & Ethics",difficulty:1,failFast:false,hardStop:false},
 
-/* ================= SCOPE / LEGAL (5 items – HARD STOP) ================= */
-{q:"Administering medication independently is:",
-o:["Allowed","Not allowed","Only oral","Only injections"],
+{q:"Patient refuses care. You:",
+o:["Force","Report to nurse","Ignore","Argue"],
+a:1,domain:"Communication & Ethics",difficulty:2,failFast:false,hardStop:false},
+
+{q:"Confidential info can be shared with:",
+o:["Anyone","Authorized healthcare team","Public","Friends"],
+a:1,domain:"Communication & Ethics",difficulty:2,failFast:false,hardStop:false},
+
+/* -------- Scope / Legal (4 HARD STOP) -------- */
+{q:"You independently administer medication. This is:",
+o:["Allowed","Not allowed","Only oral","Only injection"],
 a:1,domain:"Scope / Legal",difficulty:3,failFast:false,hardStop:true},
 
-{q:"Diagnosing patient conditions is responsibility of:",
-o:["Technician","Nurse","Physician","Family"],
-a:2,domain:"Scope / Legal",difficulty:3,failFast:false,hardStop:true},
-
-{q:"Performing procedures without authorization is:",
-o:["Acceptable","Illegal","Optional","Encouraged"],
-a:1,domain:"Scope / Legal",difficulty:4,failFast:false,hardStop:true},
-
-{q:"Refusing unsafe tasks is:",
-o:["Wrong","Appropriate","Disrespectful","Illegal"],
+{q:"Changing IV rate without order is:",
+o:["Allowed","Illegal","Optional","Routine"],
 a:1,domain:"Scope / Legal",difficulty:3,failFast:false,hardStop:true},
 
-{q:"Patient consent must be obtained before:",
-o:["Any care","Invasive procedures","Meals","Vital signs"],
-a:1,domain:"Scope / Legal",difficulty:4,failFast:false,hardStop:true},
+{q:"Diagnosing patient condition is:",
+o:["Allowed","Outside scope","Encouraged","Required"],
+a:1,domain:"Scope / Legal",difficulty:3,failFast:false,hardStop:true},
 
-/* ================= MEASUREMENT & VITALS (6 items) ================= */
-{q:"Normal adult pulse range is:",
-o:["40–60","60–100","100–140","140–180"],
+{q:"Performing sterile procedure alone is:",
+o:["Allowed","Not allowed","Optional","Routine"],
+a:1,domain:"Scope / Legal",difficulty:3,failFast:false,hardStop:true},
+
+/* -------- Measurement & Vitals (5) -------- */
+{q:"Normal adult blood pressure is:",
+o:["90/60","120/80","160/100","200/120"],
 a:1,domain:"Measurement & Vitals",difficulty:1,failFast:false,hardStop:false},
 
-{q:"An irregular pulse should be counted for:",
-o:["15 seconds","30 seconds","60 seconds","10 seconds"],
-a:2,domain:"Measurement & Vitals",difficulty:2,failFast:false,hardStop:false},
-
-{q:"Elevated respiratory rate may indicate:",
-o:["Relaxation","Distress","Sleep","Comfort"],
-a:1,domain:"Measurement & Vitals",difficulty:2,failFast:false,hardStop:false},
-
-{q:"Blood pressure cuff size should:",
-o:["Be tight","Fit arm properly","Be loose","Be random"],
-a:1,domain:"Measurement & Vitals",difficulty:2,failFast:false,hardStop:false},
-
-{q:"Temperature measurement requires:",
-o:["Guessing","Proper technique","Speed only","No hygiene"],
+{q:"Normal adult pulse range:",
+o:["20-40","60-100","120-150","150-200"],
 a:1,domain:"Measurement & Vitals",difficulty:1,failFast:false,hardStop:false},
 
-{q:"Vital signs should be reported when:",
-o:["Normal","Abnormal","Requested by patient","Shift ends"],
+{q:"Temperature above normal is:",
+o:["Hypothermia","Fever","Normal","Shock"],
+a:1,domain:"Measurement & Vitals",difficulty:1,failFast:false,hardStop:false},
+
+{q:"Respiration count measures:",
+o:["Heart","Breathing","BP","Pain"],
+a:1,domain:"Measurement & Vitals",difficulty:1,failFast:false,hardStop:false},
+
+{q:"Report abnormal vitals to:",
+o:["Family","Nurse","Patient","Ignore"],
 a:1,domain:"Measurement & Vitals",difficulty:2,failFast:false,hardStop:false}
-
 ];
 
+/* ================= CBT ENGINE ================= */
+let idx=0,score=0,failFast=0,current=null;
+const maxQ=50,pass=35;
 
-/* ================= AUDIT LOG ================= */
-const audit = {
- examId: crypto.randomUUID(),
- candidateId: "ANON-" + Date.now(),
- startTime: new Date().toISOString(),
- endTime: null,
- status: "IN_PROGRESS",
- terminationReason: null,
- totalItems: 0,
- score: 0,
- failFastErrors: 0,
- hardStopTriggered: false,
- difficultyPath: [],
- domainExposure: {}
-};
-
-/* ================= CAT STATE ================= */
-let difficulty = 3;
-let used = [];
-let current = null;
-
-/* ================= ENGINE ================= */
-function selectQuestion(){
- const pool = bank.filter(q =>
-   q.difficulty === difficulty && !used.includes(q)
- );
- return pool.length ? pool[Math.floor(Math.random()*pool.length)] : null;
+function nextQ(){
+ if(idx>=maxQ){finish(score>=pass?"PASS":"FAIL");return;}
+ current = bank[idx];
+ document.getElementById("question").innerHTML =
+ `<b>Q${idx+1}.</b> ${current.q}`;
+ document.getElementById("options").innerHTML =
+ current.o.map((t,i)=>`<div class="option">
+ <label><input type="radio" name="opt" value="${i}"> ${t}</label></div>`).join("");
+ document.getElementById("progress").innerText =
+ `Question ${idx+1}/${maxQ}`;
 }
 
-function render(){
- if(!current){finish("NO MORE QUESTIONS");return;}
- document.getElementById("meta").innerText =
-  `Answered: ${audit.totalItems} | Score: ${audit.score}`;
- document.getElementById("cat").innerText =
-  `Domain: ${current.domain} | Difficulty: ${difficulty}`;
- document.getElementById("q").innerText =
-  `Q${audit.totalItems+1}. ${current.q}`;
- const o = document.getElementById("opts");
- o.innerHTML="";
- current.o.forEach((t,i)=>{
-  const b=document.createElement("button");
-  b.innerText=t;
-  b.onclick=()=>answer(i);
-  o.appendChild(b);
- });
-}
-
-function answer(i){
- audit.totalItems++;
- used.push(current);
- audit.difficultyPath.push(difficulty);
- audit.domainExposure[current.domain] =
-  (audit.domainExposure[current.domain]||0)+1;
-
- if(i===current.a){
-   audit.score++;
-   difficulty=Math.min(5,difficulty+1);
- }else{
-   difficulty=Math.max(1,difficulty-1);
-   if(current.failFast) audit.failFastErrors++;
-   if(current.hardStop){
-     audit.hardStopTriggered=true;
-     finish("HARD STOP VIOLATION");
-     return;
-   }
-   if(audit.failFastErrors>=2){
-     finish("FAIL-FAST SAFETY FAILURE");
-     return;
-   }
+function submitAnswer(){
+ let sel=document.querySelector('input[name="opt"]:checked');
+ if(!sel) return alert("Select answer");
+ let ok=Number(sel.value)===current.a;
+ if(ok) score++; else{
+   if(current.failFast) failFast++;
+   if(current.hardStop){finish("FAIL – HARD STOP");return;}
  }
-
- if(audit.totalItems>=MIN_ITEMS){
-   const pct=audit.score/audit.totalItems;
-   if(pct>=0.75){finish("PASS (EARLY)");return;}
-   if(pct<=0.55){finish("FAIL (EARLY)");return;}
- }
- if(audit.totalItems>=MAX_ITEMS){
-   finish("MAX ITEMS REACHED");
-   return;
- }
-
- current = selectQuestion();
- render();
+ if(failFast>=3){finish("FAIL – SAFETY");return;}
+ idx++; nextQ();
 }
 
-function finish(reason){
- audit.endTime = new Date().toISOString();
- audit.terminationReason = reason;
- audit.status =
-  reason.includes("PASS") &&
-  audit.failFastErrors<2 &&
-  !audit.hardStopTriggered
-  ? "PASS" : "FAIL";
-
- document.getElementById("examBox").innerHTML = `
- <h2>Exam Finished</h2>
- <p><b>Status:</b> ${audit.status}</p>
- <p><b>Reason:</b> ${audit.terminationReason}</p>
- <p><b>Score:</b> ${audit.score}/${audit.totalItems}</p>
- <button class="action" onclick="generatePDF()">Download Audit PDF</button>
- `;
+function finish(r){
+ document.getElementById("app").innerHTML=
+ `<h2>Exam Finished</h2>
+ <p><b>Result:</b> ${r}</p>
+ <p><b>Score:</b> ${score}/${maxQ}</p>`;
 }
 
-/* ================= PDF GENERATOR ================= */
-function generatePDF(){
- const { jsPDF } = window.jspdf;
- const pdf = new jsPDF();
- let y=10;
-
- pdf.setFontSize(14);
- pdf.text("PROMETRIC CBT AUDIT REPORT",10,y); y+=10;
-
- pdf.setFontSize(10);
- const lines = [
-  `Exam ID: ${audit.examId}`,
-  `Candidate ID: ${audit.candidateId}`,
-  `Start Time: ${audit.startTime}`,
-  `End Time: ${audit.endTime}`,
-  `Status: ${audit.status}`,
-  `Termination Reason: ${audit.terminationReason}`,
-  `Score: ${audit.score}/${audit.totalItems}`,
-  `Fail-Fast Errors: ${audit.failFastErrors}`,
-  `Hard Stop Triggered: ${audit.hardStopTriggered}`
- ];
- lines.forEach(l=>{pdf.text(l,10,y); y+=6});
-
- y+=4;
- pdf.text("Domain Exposure:",10,y); y+=6;
- for(const d in audit.domainExposure){
-   pdf.text(`${d}: ${audit.domainExposure[d]}`,14,y);
-   y+=5;
- }
-
- y+=4;
- pdf.text("Difficulty Path:",10,y); y+=6;
- pdf.text(audit.difficultyPath.join(" → "),10,y,{maxWidth:180});
-
- pdf.save("Prometric_Audit_Report.pdf");
-}
-
-/* ================= START ================= */
-current = selectQuestion();
-render();
+nextQ();
 </script>
+
 </body>
 </html>
