@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Prometric CAT – Nurse Technician</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{font-family:Arial;background:#f4f6f8}
+.box{max-width:900px;margin:20px auto;background:#fff;padding:20px;border-radius:8px}
+h1{font-size:22px}
+.cat{color:#666;font-size:14px}
+.q{font-size:18px;margin:15px 0}
+.opts button{
+ display:block;width:100%;margin:6px 0;padding:10px;
+ border:1px solid #ccc;border-radius:5px;
+ background:#fafafa;cursor:pointer
+}
+.opts button:hover{background:#e8f0ff}
+.alert{color:#b00;font-weight:bold}
+</style>
+</head>
+<body>
+
+<div class="box">
+<h1>Prometric CAT – Nurse Technician</h1>
+<div id="meta"></div>
+<div class="cat" id="cat"></div>
+<div class="q" id="q"></div>
+<div class="opts" id="opts"></div>
+<div id="status"></div>
+</div>
+
+<script>
+/* ========= QUESTION BANK (SAMPLE, EXTENDABLE) ========= */
+const bank = [
+{q:"Patient reports chest pain. What should you do first?",
+o:["Document only","Notify nurse immediately","Give water","Ignore"],
+a:1,domain:"Patient Safety",difficulty:3,failFast:true,hardStop:false},
+
+{q:"Before transfer, wheelchair must be:",
+o:["Unlocked","Locked","Tilted","Raised"],
+a:1,domain:"Patient Safety",difficulty:2,failFast:true,hardStop:false},
+
+{q:"You independently give medication. This is:",
+o:["Allowed","Not allowed","Only oral","Only injection"],
+a:1,domain:"Scope",difficulty:3,failFast:false,hardStop:true},
+
+{q:"Proper hand hygiene timing:",
+o:["After contact only","Before & after contact","End of shift","Weekly"],
+a:1,domain:"Infection Control",difficulty:2,failFast:false,hardStop:false},
+
+{q:"Normal adult BP:",
+o:["90/60","120/80","160/100","200/120"],
+a:1,domain:"Vitals",difficulty:1,failFast:false,hardStop:false},
+
+{q:"Agitated confused patient. Action?",
+o:["Leave","Restrain","Notify nurse","Ignore"],
+a:2,domain:"Patient Safety",difficulty:4,failFast:true,hardStop:false}
+];
+
+/* ========= CAT ENGINE ========= */
+let difficulty=3;
+let used=[];
+let score=0, total=0;
+let ffErrors=0;
+const MIN_ITEMS=40, MAX_ITEMS=90;
+
+function selectQuestion(){
+ const pool = bank.filter(q =>
+   q.difficulty===difficulty && !used.includes(q)
+ );
+ return pool.length ? pool[Math.floor(Math.random()*pool.length)] : null;
+}
+
+let current = selectQuestion();
+render();
+
+function render(){
+ if(!current){end("NO MORE QUESTIONS");return;}
+ document.getElementById("cat").innerText =
+  `Domain: ${current.domain} | Difficulty: ${difficulty}`;
+ document.getElementById("q").innerText =
+  `Q${total+1}. ${current.q}`;
+ const o=document.getElementById("opts");
+ o.innerHTML="";
+ current.o.forEach((t,i)=>{
+  const b=document.createElement("button");
+  b.innerText=t;
+  b.onclick=()=>answer(i);
+  o.appendChild(b);
+ });
+ document.getElementById("meta").innerText=
+  `Answered: ${total} | Score: ${score}`;
+}
+
+function answer(i){
+ total++;
+ used.push(current);
+ if(i===current.a){
+   score++;
+   difficulty=Math.min(5,difficulty+1);
+ }else{
+   difficulty=Math.max(1,difficulty-1);
+   if(current.hardStop){end("HARD STOP VIOLATION");return;}
+   if(current.failFast){ffErrors++;}
+   if(ffErrors>=2){end("FAIL-FAST SAFETY FAILURE");return;}
+ }
+
+ if(total>=MIN_ITEMS){
+   const pct=score/total;
+   if(pct>=0.75){end("PASS (EARLY)");return;}
+   if(pct<=0.55){end("FAIL (EARLY)");return;}
+ }
+ if(total>=MAX_ITEMS){end("MAX ITEMS REACHED");return;}
+
+ current=selectQuestion();
+ render();
+}
+
+function end(reason){
+ document.body.innerHTML=
+  `<div class="box">
+   <h2>Exam Finished</h2>
+   <p class="alert">${reason}</p>
+   <p>Score: ${score}/${total}</p>
+   <p>Status: ${(score/total>=0.7 && ffErrors<2)?'PASS':'FAIL'}</p>
+   </div>`;
+}
+</script>
+</body>
+</html>
